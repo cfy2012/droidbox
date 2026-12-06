@@ -6,8 +6,8 @@ Windows 上一键开一台真安卓（Android 13 x86_64 模拟器），双击即
 
 ## 用法
 
-1. 下载 `DroidBox.exe` 和 `DroidBox-Kit.zip`（同一个 Release）。
-2. 放在同一个文件夹，把 `DroidBox-Kit.zip` 解压，得到 `DroidBox.exe` 旁边的 `kit\` 目录：
+1. 下载 `DroidBox.exe`、`DroidBox-Kit-1.zip`、`DroidBox-Kit-2.zip`（同一个 Release）。
+2. 三个文件放同一个文件夹，两个 zip 都解压到这里（都自带 `kit\` 前缀，会合并成一份），最后是这样：
 
 ```
 DroidBox\
