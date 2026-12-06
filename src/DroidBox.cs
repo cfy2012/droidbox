@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -77,13 +78,67 @@ namespace DroidBox
             Controls.Add(log);
 
             Say("组件目录：" + root);
-            if (!File.Exists(Path.Combine(root, @"emulator\emulator.exe")))
-                Say("! 没找到组件包，请把 DroidBox-Kit.zip 解压到本程序同目录（目录名 kit）");
+            PrepareKit();
 
             // 屁股后面带 --auto 就直接开跑（桌面快捷方式 / 命令行用）
             foreach (var s in a)
                 if (s == "--auto")
                     Shown += (o, e) => Run("start");
+        }
+
+        // 第一次运行：把同目录下的组件包解开成 kit\，分卷自动合并
+        void PrepareKit()
+        {
+            string emu = Path.Combine(root, @"emulator\emulator.exe");
+            string img = Path.Combine(root, @"system-images\android-33\google_apis\x86_64\system.img");
+            if (File.Exists(emu) && File.Exists(img)) return;
+
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string p1 = Path.Combine(baseDir, "DroidBox-Kit-1.zip");
+            if (File.Exists(p1) && !File.Exists(emu))
+            {
+                Say("解压组件包 1/2（emulator、adb）…");
+                try { Extract(p1, baseDir); } catch (Exception ex) { Say("! 解压失败：" + ex.Message); }
+            }
+
+            string first = Path.Combine(baseDir, "DroidBox-Kit-2.zip.001");
+            if (File.Exists(first) && !File.Exists(img))
+            {
+                string joined = Path.Combine(baseDir, "DroidBox-Kit-2.zip");
+                try
+                {
+                    if (!File.Exists(joined))
+                    {
+                        Say("合并系统镜像分卷…");
+                        using (var o = File.Create(joined))
+                            for (int i = 1; ; i++)
+                            {
+                                string part = Path.Combine(baseDir, string.Format("DroidBox-Kit-2.zip.{0:000}", i));
+                                if (!File.Exists(part)) break;
+                                using (var f = File.OpenRead(part)) f.CopyTo(o, 4 << 20);
+                            }
+                    }
+                    Say("解压组件包 2/2（Android 13 系统镜像，约 8G，慢点）…");
+                    Extract(joined, baseDir);
+                    try { File.Delete(joined); } catch { }
+                }
+                catch (Exception ex) { Say("! 解压失败：" + ex.Message); }
+            }
+
+            if (File.Exists(emu) && File.Exists(img)) Say("组件就绪");
+            else Say("! 组件不完整：需要 DroidBox-Kit-1.zip 与 DroidBox-Kit-2.zip.001~004 放在本程序同目录");
+        }
+
+        void Extract(string zipPath, string dir)
+        {
+            using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
+                foreach (var e in z.Entries)
+                {
+                    if (string.IsNullOrEmpty(e.Name)) continue;
+                    string t = Path.Combine(dir, e.FullName.Replace('/', Path.DirectorySeparatorChar));
+                    Directory.CreateDirectory(Path.GetDirectoryName(t));
+                    e.ExtractToFile(t, true);
+                }
         }
 
         // 选一个剩余空间最大的盘放虚拟机（模拟器要预占 8G 左右）
