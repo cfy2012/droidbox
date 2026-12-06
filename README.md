@@ -1,30 +1,36 @@
 # DroidBox
 
-Windows 上一键开一台真安卓（Android 13 x86_64 模拟器），双击即用，不装 Android Studio。
+Windows 上一键开一台真安卓（Android 13 x86_64 模拟器），双击即用，不装 Android Studio、不装 Java。
 
-不是 Cohort 的一部分，跟任何课堂软件无关；就是一台自己的安卓手机。
+跟课堂软件、任何具体 App 都没关系，就是一台自己的安卓手机。
 
 ## 用法
 
-1. 下载 `DroidBox.exe`、`DroidBox-Kit-1.zip`、`DroidBox-Kit-2.zip`（同一个 Release）。
-2. 三个文件放同一个文件夹，两个 zip 都解压到这里（都自带 `kit\` 前缀，会合并成一份），最后是这样：
+1. 从 Release 下 5 个文件，全部放进同一个文件夹：
 
 ```
 DroidBox\
   DroidBox.exe
-  kit\
-    emulator\
-    system-images\android-33\google_apis\x86_64\
-    platform-tools\
+  DroidBox-Kit-1.zip          (458MB, emulator + adb)
+  DroidBox-Kit-2.zip.001      (420MB)
+  DroidBox-Kit-2.zip.002      (420MB)
+  DroidBox-Kit-2.zip.003      (420MB)
+  DroidBox-Kit-2.zip.004      (366MB, Android 13 系统镜像)
 ```
 
-3. 双击 `DroidBox.exe`。第一次会选盘建 AVD（需要 12G 以上空闲，自动挑盘根目录下的 `DroidBoxAVD`），然后开窗口。
+2. 双击 `DroidBox.exe`。第一次运行它自己干活：
+   - 解压 `DroidBox-Kit-1.zip`
+   - 把 `.001~.004` 按顺序合并成 `DroidBox-Kit-2.zip` 再解开，解完删掉临时合并文件
+   - 得到 `kit\` 目录（解压后约 9.3G）
+   - 自动挑一个空闲 12G 以上的盘建 AVD（`盘符:\DroidBoxAVD`）
+   - 起模拟器并等开机完成
+3. 手机窗口就是模拟器自己的窗口，标题 `Android Emulator - droidbox:5554`，鼠标当手指用。
 
 ## 界面
 
-- **启动**：起模拟器，等系统开机完成（`sys.boot_completed=1`），窗口就是手机屏幕，鼠标当手指用。
-- **安装 APK**：选任意 `.apk` 装上，装完直接拉起。
-- **重启手机 / 关闭手机**：`adb reboot` / `adb emu kill`。
+- **启动手机**：起模拟器 → 等 `sys.boot_completed=1` → 窗口可用
+- **安装 APK**：选任意 `.apk` 装上并直接拉起
+- **重启手机 / 关闭手机**：`adb reboot` / `adb emu kill`
 
 ## 命令行
 
@@ -36,18 +42,18 @@ DroidBox.exe --sdk D:\some\kit --auto
 
 ## 要求
 
-- Windows 10/11 x64，CPU 开 VT-x / AMD-V（Hyper-V 或 WHPX 均可）。
-- 磁盘：kit 解压约 9.3G，AVD 约 2G，首次启动留 12G 空闲更稳。
-- 内存建议 8G 以上（模拟器占 2G）。
-- 网络：模拟器里访问宿主机用 `10.0.2.2`，别用 `localhost`。
+- Windows 10/11 x64，CPU 开 VT-x / AMD-V（Hyper-V、WHPX 都行）
+- 磁盘：kit 解压约 9.3G + AVD 约 2G，首次启动建议 12G 空闲
+- 内存 8G 以上（模拟器占 2G）
+- 模拟器里访问宿主机用 `10.0.2.2`，不是 `localhost`
 
-## kit 里是什么
+## 组件来源
 
-`emulator` 37.3.10、`system-images;android-33;google_apis;x86_64`、`platform-tools`（adb），都来自 Android SDK，按 Google 的 SDK 许可分发。
-本仓库只放启动器和说明，组件不重复打包。
+`emulator` 37.3.10、`system-images;android-33;google_apis;x86_64`、`platform-tools`，均取自 Android SDK，按 Google 的 SDK 许可分发。仓库里只放启动器源码和说明。
 
-## 已知坑
+## 已知坑（都已在代码里处理）
 
-- `-partition-size` 最大 2047（写 2048 直接报错退出）。
-- C 盘放不下 AVD，启动器会自动挑空闲盘。
-- 模拟器窗口标题是 `Android Emulator - droidbox:5554`，任务栏里找这个。
+- `-partition-size` 上限 2047，写 2048 直接报错退出
+- C 盘放不下 AVD，必须挑别的盘
+- AVD 的 `image.sysdir.1` 必须是相对路径
+- AVD 不在默认目录时要设 `ANDROID_AVD_HOME`
